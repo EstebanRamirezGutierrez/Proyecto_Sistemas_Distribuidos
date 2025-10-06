@@ -14,23 +14,23 @@ pipeline {
   }
 
   environment {
-    // Según la rama mapeamos un “entorno” por si luego quieres usar perfiles
-    ENV_NAME = "${env.BRANCH_NAME == 'main' ? 'prod' : (env.BRANCH_NAME == 'test' ? 'test' : 'dev')}"
+    // Mapea las ramas a entornos (según tu estructura: dev, qa, main)
+    ENV_NAME = "${env.BRANCH_NAME == 'main' ? 'prod' : (env.BRANCH_NAME == 'qa' ? 'qa' : 'dev')}"
   }
 
   stages {
     stage('Checkout') {
       steps {
         checkout scm
-        echo "Branch: ${env.BRANCH_NAME} → ENV=${ENV_NAME}"
+        echo "🧩 Rama detectada: ${env.BRANCH_NAME} | Entorno configurado: ${ENV_NAME}"
       }
     }
 
-    stage('Build back & front (parallel)') {
+    stage('Build backend y frontend (paralelo)') {
       parallel {
         stage('Backend: test & package') {
           stages {
-            stage('Compile + Test') {
+            stage('Compilar y testear') {
               steps {
                 dir('backend-restaurante-smash_order') {
                   script {
@@ -48,7 +48,7 @@ pipeline {
                 }
               }
             }
-            stage('Package') {
+            stage('Empaquetar') {
               steps {
                 dir('backend-restaurante-smash_order') {
                   script {
@@ -69,9 +69,9 @@ pipeline {
           }
         }
 
-        stage('Frontend: install & build') {
+        stage('Frontend: instalar dependencias y build') {
           stages {
-            stage('Install deps') {
+            stage('Instalar dependencias') {
               steps {
                 dir('frontend-restaurante-smash_order') {
                   script {
@@ -85,11 +85,10 @@ pipeline {
                 }
               }
             }
-            stage('Build front') {
+            stage('Construir frontend') {
               steps {
                 dir('frontend-restaurante-smash_order') {
                   script {
-                    // Asegúrate de tener "build" en package.json (Angular/React/Vue)
                     if (isUnix()) {
                       sh 'npm run build'
                     } else {
@@ -111,7 +110,14 @@ pipeline {
   }
 
   post {
-    success { echo "✅ Build OK (${env.BRANCH_NAME})" }
-    always  { echo "Resultado: ${currentBuild.currentResult}" }
+    success {
+      echo "✅ Build completado correctamente | Rama: ${env.BRANCH_NAME} | Entorno: ${ENV_NAME}"
+    }
+    failure {
+      echo "❌ Build fallido en la rama ${env.BRANCH_NAME}"
+    }
+    always {
+      echo "📄 Resultado final: ${currentBuild.currentResult}"
+    }
   }
 }
